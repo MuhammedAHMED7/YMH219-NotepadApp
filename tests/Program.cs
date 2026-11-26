@@ -119,7 +119,43 @@ internal static class Program
         Application.DoEvents();
         Dogrula(Bul<ListBox>(tekrar, "NotListesi").Items.Count == 3 &&
             Bul<RichTextBox>(tekrar, "Icerik").Text.Contains("kalem."), "Pencere kapatılıp açılınca düzenleme korundu");
+        var taslak = Bul<RichTextBox>(tekrar, "Icerik");
+        taslak.AppendText(" Taslak");
+        Onayla(tekrar, "Kaydedilmemiş değişiklikler", 2, () => Bul<Button>(tekrar, "Yeni").PerformClick());
+        Dogrula(taslak.Text.EndsWith(" Taslak"), "Vazgeçilen geçiş taslağı korudu");
+        Onayla(tekrar, "Notu sil", 7, () => Bul<Button>(tekrar, "Sil").PerformClick());
+        Dogrula(Bul<ListBox>(tekrar, "NotListesi").Items.Count == 3, "Silme reddedilince kayıt korundu");
+        Onayla(tekrar, "Notu sil", 6, () => Bul<Button>(tekrar, "Sil").PerformClick());
+        Bul<Button>(tekrar, "Yukle").PerformClick();
+        Dogrula(Bul<ListBox>(tekrar, "NotListesi").Items.Count == 2, "Onaylı silme ve elle yeniden yükleme");
         tekrar.Close();
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string sinif, string baslik);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    private static void Onayla(Form sahip, string baslik, int yanit, Action goster)
+    {
+        // Yalnızca bu test penceresinin açtığı onay kutusuna yanıt ver.
+        bool bulundu = false;
+        using var timer = new System.Windows.Forms.Timer { Interval = 80 };
+        timer.Tick += (_, _) =>
+        {
+            var dialog = FindWindow("#32770", baslik);
+            if (dialog == IntPtr.Zero || GetWindow(dialog, 4) != sahip.Handle) return;
+            timer.Stop();
+            bulundu = true;
+            SendMessage(dialog, 0x0111, (IntPtr)yanit, IntPtr.Zero);
+        };
+        timer.Start();
+        goster();
+        Dogrula(bulundu, baslik + " onay kutusu");
     }
 
     [DllImport("user32.dll")]
