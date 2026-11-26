@@ -101,7 +101,7 @@ public sealed class MainForm : Form
         return panel;
     }
 
-    private bool Degisti => baslik.Text != (acik?.Baslik ?? "") || icerik.Text != (acik?.Icerik ?? "");
+    private bool Degisti => baslik.Text != (acik?.Baslik ?? "") || icerik.Text != (acik?.Icerik ?? "").ReplaceLineEndings("\n");
 
     private void Bildir(string metin, bool hata = false)
     {
@@ -114,11 +114,11 @@ public sealed class MainForm : Form
     {
         try
         {
-            bool var = defter.Yukle(ilk);
+            bool dosyaVar = defter.Yukle(ilk);
             hazir = true;
             var sec = defter.Ara(arama.Text);
             Ac(sec.FirstOrDefault(n => n.Id == acik?.Id) ?? sec.FirstOrDefault());
-            Bildir(var ? "Notlar diskten yüklendi." : "Yeni defter hazır. İlk notunuzu yazabilirsiniz.");
+            Bildir(dosyaVar ? "Notlar diskten yüklendi." : "Yeni defter hazır. İlk notunuzu yazabilirsiniz.");
         }
         catch (Exception ex) when (DosyaHatasi(ex))
         {
@@ -163,7 +163,7 @@ public sealed class MainForm : Form
 
     private void Yeni()
     {
-        if (!TaslagiKapat()) return;
+        if (!hazir || !TaslagiKapat()) return;
         Ac(null);
         baslik.Focus();
         Bildir("Yeni not için başlık ve içerik yazın.");
@@ -188,6 +188,7 @@ public sealed class MainForm : Form
     {
         baslik.ReadOnly = icerik.ReadOnly = !hazir;
         kaydet.Enabled = hazir && Degisti;
+        kaydet.BackColor = kaydet.Enabled ? Gorunum.Yesil : Gorunum.Kenar;
         sil.Enabled = hazir && acik != null;
         aktar.Enabled = !string.IsNullOrWhiteSpace(baslik.Text) || icerik.TextLength > 0;
         Text = (Degisti ? "* " : "") + (acik?.Baslik ?? "Yeni not") + " — Fırat Not Defteri";
