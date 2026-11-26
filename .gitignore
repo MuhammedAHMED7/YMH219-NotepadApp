@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.pubxml.user
+TestResults/
+*.tmp
+*.lock
+notlar*.json
+*.txt
+*.zip
+.env
